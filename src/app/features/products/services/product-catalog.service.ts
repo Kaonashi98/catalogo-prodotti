@@ -8,6 +8,28 @@ export const FALLBACK_IMAGE = '/images/immagine-non-disponibile.svg';
 export class ProductCatalogService {
   private readonly entries = catalog as CatalogEntry[];
 
+  localSeed(): Product[] {
+    return this.entries.map(({ nome, prezzo, immagine, ordine, tipo }) => {
+      const quantita = ordine % 5;
+      return {
+        tipo,
+        id: 'local-' + ordine,
+        nome,
+        prezzo,
+        immagine,
+        quantita,
+        disponibile: quantita > 0,
+      };
+    });
+  }
+
+  additions(rows: Product[]): Product[] {
+    const names = new Set(rows.map((p) => p.nome.trim().toLocaleLowerCase('it')));
+    return this.localSeed().filter(
+      (p) => this.entryFor(p)?.integrazione && !names.has(p.nome.toLocaleLowerCase('it')),
+    );
+  }
+
   entryFor(product: Pick<Product, 'nome'>): CatalogEntry | undefined {
     const name = product.nome.toLocaleLowerCase('it').trim();
     return this.entries.find((entry) => entry.nome.toLocaleLowerCase('it') === name);
@@ -16,7 +38,7 @@ export class ProductCatalogService {
   brandFor(product: Product): string {
     return (
       this.entryFor(product)?.marca ??
-      (/iphone/i.test(product.nome)
+      (/iphone|ipad|macbook|apple/i.test(product.nome)
         ? 'Apple'
         : /galaxy|samsung/i.test(product.nome)
           ? 'Samsung'
@@ -47,6 +69,7 @@ export class ProductCatalogService {
 
     return {
       ...product,
+      tipo: product.tipo ?? entry?.tipo ?? 'Smartphone',
       quantita: quantity,
       disponibile: product.disponibile && quantity > 0,
       immagine: image || FALLBACK_IMAGE,
@@ -54,9 +77,14 @@ export class ProductCatalogService {
   }
 
   compare(a: Product, b: Product): number {
-    const orderA = this.entryFor(a)?.ordine ?? Number.MAX_SAFE_INTEGER;
-    const orderB = this.entryFor(b)?.ordine ?? Number.MAX_SAFE_INTEGER;
-    return orderA !== orderB ? orderA - orderB : a.nome.localeCompare(b.nome, 'it');
+    const first = this.entryFor(a);
+    const second = this.entryFor(b);
+    if (!first || !second) {
+      if (first) return -1;
+      if (second) return 1;
+      return a.nome.localeCompare(b.nome, 'it');
+    }
+    return second.uscitaItalia.localeCompare(first.uscitaItalia) || first.ordine - second.ordine;
   }
 
   imageForName(name: string): string {
@@ -72,10 +100,12 @@ export class ProductCatalogService {
     return products
       .filter((product) => {
         const text =
-          `${product.nome} ${this.brandFor(product)} ${this.entryFor(product)?.memoria ?? ''}`.toLocaleLowerCase(
+          `${product.nome} ${this.brandFor(product)} ${this.entryFor(product)?.memoria ?? ''} ${this.entryFor(product)?.specifiche ?? ''}`.toLocaleLowerCase(
             'it',
           );
         return (
+          (filters.minimo == null || product.prezzo >= filters.minimo) &&
+          (filters.massimo == null || product.prezzo <= filters.massimo) &&
           words.every((word) => text.includes(word)) &&
           (filters.marca === 'Tutti' || this.brandFor(product) === filters.marca) &&
           (filters.disponibilita === 'tutti' ||

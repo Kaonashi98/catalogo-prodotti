@@ -33,8 +33,6 @@ export class ProductImageService {
 
           canvas.width = Math.max(1, Math.round(image.width * ratio));
           canvas.height = Math.max(1, Math.round(image.height * ratio));
-          context.fillStyle = '#ffffff';
-          context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/webp', 0.82));
         };

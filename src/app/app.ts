@@ -1,3 +1,4 @@
+import { ProductPhoto } from './features/products/product-photo';
 import {
   ChangeDetectorRef,
   Component,
@@ -9,8 +10,12 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { InventoryBanner } from './features/products/inventory-banner';
+import { inventoryCsv } from './features/products/inventory-csv';
+import { finalize, timeout } from 'rxjs';
 import {
+  deviceTypes,
+  DeviceType,
   Product,
   ProductFormErrors,
   ProductPayload,
@@ -27,7 +32,7 @@ import { ProductFormService } from './features/products/services/product-form.se
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ProductPhoto, InventoryBanner, CommonModule, FormsModule],
   templateUrl: './app.html',
   styleUrls: ['./app.scss'],
 })
@@ -47,10 +52,12 @@ export class AppComponent implements OnInit, OnDestroy {
   ricerca = '';
   marcaSelezionata = 'Tutti';
   filtroDisponibilita = 'tutti';
-  ordinamento = 'selezione';
+  ordinamento = 'recenti';
   gestioneId: string | null = null;
   readonly pendingIds = new Set<string>();
-  readonly dataVerifica = '08/09/2026';
+  dataVerifica(prodotto: Product): string {
+    return this.scheda(prodotto)?.verificatoIl.split('-').reverse().join('/') ?? '';
+  }
   readonly formatiEuro = new Intl.NumberFormat('it-IT', {
     style: 'currency',
     currency: 'EUR',
@@ -77,6 +84,69 @@ export class AppComponent implements OnInit, OnDestroy {
   private fadeTimer: ReturnType<typeof setTimeout> | null = null;
   private clearTimer: ReturnType<typeof setTimeout> | null = null;
 
+  @ViewChild('details') details?: ElementRef<HTMLDialogElement>;
+  minimo: number | null = null;
+  massimo: number | null = null;
+  locale = false;
+  filtriAperti = false;
+  confronto: string[] = [];
+  tabella = this.preference('vista') === 'tabella';
+  scuro = this.preference('tema') !== 'chiaro';
+
+  private preference(key: string, value?: string) {
+    try {
+      if (value) localStorage.setItem('devicehub-' + key, value);
+      return localStorage.getItem('devicehub-' + key);
+    } catch {
+      return null;
+    }
+  }
+
+  cambiaTema() {
+    this.scuro = !this.scuro;
+    this.preference('tema', this.scuro ? 'scuro' : 'chiaro');
+  }
+  vista(table: boolean) {
+    this.tabella = table;
+    this.preference('vista', table ? 'tabella' : 'griglia');
+  }
+  get selezionati() {
+    return this.prodotti.filter((p) => this.confronto.includes(p.id));
+  }
+  get corrente() {
+    return this.prodotti.find((p) => p.id === this.gestioneId);
+  }
+  seleziona(id: string) {
+    if (this.confronto.includes(id)) this.confronto = this.confronto.filter((x) => x !== id);
+    else if (this.confronto.length < 3) this.confronto = [...this.confronto, id];
+  }
+  esporta() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([inventoryCsv(this.prodottiFiltrati)], { type: 'text/csv;charset=utf-8' }),
+    );
+    a.download = 'devicehub.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  private inizializza(rows: Product[]) {
+    const additions = this.catalog.additions(rows);
+    this.seedProducts = this.normalizzaEOrdina([...rows, ...additions]);
+    try {
+      this.prodotti = this.normalizzaEOrdina(
+        this.inventory.initialize(
+          this.seedProducts,
+          this.seedProducts.filter((p) => this.scheda(p)?.integrazione),
+          this.seedProducts.filter((p) => (this.scheda(p)?.ordine ?? 0) > 32),
+        ),
+      );
+    } catch {
+      this.prodotti = this.seedProducts;
+      this.errorMessage =
+        'Archiviazione della scheda non disponibile. Puoi consultare il catalogo.';
+    }
+  }
+
   ngOnInit(): void {
     this.caricaDati();
   }
@@ -93,22 +163,40 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.catalog.brandFor(prodotto);
   }
   titolo(prodotto: Product): string {
-    return prodotto.nome.replace(/^(Samsung|Apple|Google|OPPO|realme)\s+/i, '');
+    return prodotto.nome.replace(/^(Samsung|Apple|Google|OPPO|realme|Microsoft|ASUS)\s+/i, '');
   }
   prezzoVerificato(prodotto: Product): boolean {
     return this.scheda(prodotto)?.prezzo === prodotto.prezzo;
   }
 
+  readonly sezioni = deviceTypes;
+  sezione: DeviceType = 'Smartphone';
+  elenco(tipo: DeviceType) {
+    return this.prodotti.filter((p) => (p.tipo ?? 'Smartphone') === tipo);
+  }
+  get dispositivi() {
+    return this.elenco(this.sezione);
+  }
+  cambiaSezione(tipo: DeviceType) {
+    if (tipo === this.sezione) return;
+    this.sezione = tipo;
+    this.resetFiltri();
+    this.filtriAperti = false;
+    this.confronto = [];
+    this.successMessage = '';
+  }
   get marche(): string[] {
-    return [...new Set(this.prodotti.map((p) => this.marca(p)))].sort((a, b) =>
+    return [...new Set(this.dispositivi.map((p) => this.marca(p)))].sort((a, b) =>
       a.localeCompare(b, 'it'),
     );
   }
   contaMarca(marca: string): number {
-    return this.prodotti.filter((p) => this.marca(p) === marca).length;
+    return this.dispositivi.filter((p) => this.marca(p) === marca).length;
   }
   get prodottiFiltrati(): Product[] {
-    return this.catalog.filterAndSort(this.prodotti, {
+    return this.catalog.filterAndSort(this.dispositivi, {
+      minimo: this.minimo,
+      massimo: this.massimo,
       ricerca: this.ricerca,
       marca: this.marcaSelezionata,
       disponibilita: this.filtroDisponibilita,
@@ -117,7 +205,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
   get filtriAttivi(): boolean {
     return (
-      !!this.ricerca || this.marcaSelezionata !== 'Tutti' || this.filtroDisponibilita !== 'tutti'
+      this.minimo != null ||
+      this.massimo != null ||
+      !!this.ricerca ||
+      this.marcaSelezionata !== 'Tutti' ||
+      this.filtroDisponibilita !== 'tutti'
     );
   }
   get nuovoNomeValido(): boolean {
@@ -143,13 +235,13 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.nuovaImmaginePreview.trim().length > 0;
   }
   get prodottiDisponibili(): number {
-    return this.prodotti.filter((p) => p.disponibile && p.quantita > 0).length;
+    return this.dispositivi.filter((p) => p.disponibile && p.quantita > 0).length;
   }
   get prodottiEsauriti(): number {
-    return this.prodotti.length - this.prodottiDisponibili;
+    return this.dispositivi.length - this.prodottiDisponibili;
   }
   get pezziTotali(): number {
-    return this.prodotti.reduce((totale, p) => totale + Math.max(0, p.quantita), 0);
+    return this.dispositivi.reduce((totale, p) => totale + Math.max(0, p.quantita), 0);
   }
 
   caricaDati(): void {
@@ -159,6 +251,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.api
       .loadProducts()
       .pipe(
+        timeout(6000),
         finalize(() => {
           this.isLoading = false;
           this.cdr.detectChanges();
@@ -166,12 +259,12 @@ export class AppComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (prodotti) => {
-          this.seedProducts = this.normalizzaEOrdina(prodotti);
-          this.prodotti = this.normalizzaEOrdina(this.inventory.initialize(this.seedProducts));
+          this.locale = false;
+          this.inizializza(prodotti);
         },
         error: () => {
-          this.prodotti = [];
-          this.errorMessage = 'Impossibile caricare i dispositivi da Supabase. Riprova tra poco.';
+          this.locale = true;
+          this.inizializza(this.catalog.localSeed());
         },
       });
   }
@@ -180,16 +273,19 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!this.seedProducts.length) return;
     try {
       this.prodotti = this.normalizzaEOrdina(this.inventory.reset(this.seedProducts));
+      this.confronto = [];
       this.gestioneId = null;
       this.pendingDeleteId = null;
       this.annullaModifica();
       this.resetFiltri();
-      this.mostraSuccesso('Sandbox ripristinata ai dati originali.');
+      this.mostraSuccesso('Demo ripristinata ai dati originali.');
     } catch {
       this.mostraErrore('Ripristino della sandbox non riuscito. Riprova.');
     }
   }
   resetFiltri(): void {
+    this.minimo = null;
+    this.massimo = null;
     this.ricerca = '';
     this.marcaSelezionata = 'Tutti';
     this.filtroDisponibilita = 'tutti';
@@ -201,7 +297,9 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.addDialog?.nativeElement.open) this.addDialog.nativeElement.close();
   }
   toggleGestione(prodotto: Product): void {
-    this.gestioneId = this.gestioneId === prodotto.id ? null : prodotto.id;
+    this.successMessage = '';
+    this.gestioneId = prodotto.id;
+    this.details?.nativeElement.showModal();
     this.pendingDeleteId = null;
     this.annullaModifica();
   }
@@ -225,15 +323,16 @@ export class AppComponent implements OnInit, OnDestroy {
     this.nuovoProdottoErrors = this.productForm.validate(formValue);
     if (Object.values(this.nuovoProdottoErrors).some(Boolean)) return;
     const prodotto = this.productForm.createProduct(formValue, quantita);
+    prodotto.tipo = this.sezione;
     this.isSaving = true;
     try {
       this.prodotti = this.normalizzaEOrdina(this.inventory.create(this.prodotti, prodotto));
       this.resetNuovoProdottoForm();
       this.chiudiNuovoProdotto();
       this.resetFiltri();
-      this.mostraSuccesso('Dispositivo aggiunto alla sandbox.');
+      this.mostraSuccesso('Dispositivo aggiunto alla demo.');
     } catch {
-      this.mostraErrore('Non riesco ad aggiungere il dispositivo alla sandbox. Riprova.');
+      this.mostraErrore('Non riesco ad aggiungere il dispositivo alla demo. Riprova.');
     } finally {
       this.isSaving = false;
     }
@@ -252,9 +351,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pendingIds.add(id);
     try {
       this.prodotti = this.inventory.delete(this.prodotti, id);
+      this.details?.nativeElement.close();
+      this.confronto = this.confronto.filter((x) => x !== id);
       this.pendingDeleteId = null;
       this.gestioneId = null;
-      this.mostraSuccesso('Dispositivo eliminato dalla sandbox.');
+      this.mostraSuccesso('Dispositivo eliminato dalla demo.');
     } catch {
       this.mostraErrore('Eliminazione non riuscita. Riprova.');
     } finally {
@@ -283,28 +384,31 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.editingId === null || this.isSaving) return;
     const nome = this.editNome.trim();
     const quantita = this.editDisponibile ? this.catalog.normalizeQuantity(this.editQuantita) : 0;
-    if (!nome || !Number.isFinite(this.editPrezzo) || !this.editPrezzo || this.editPrezzo <= 0) {
+    if (
+      !Number.isSafeInteger(this.editQuantita) ||
+      this.editQuantita < 0 ||
+      !nome ||
+      !Number.isFinite(this.editPrezzo) ||
+      !this.editPrezzo ||
+      this.editPrezzo <= 0
+    ) {
       this.mostraErrore('Completa correttamente i campi di modifica.');
       return;
     }
     const id = this.editingId;
     const corrente = this.prodotti.find((p) => p.id === id);
-    const scheda = corrente ? this.scheda(corrente) : undefined;
     const payload: ProductPayload = {
       nome,
       prezzo: this.editPrezzo,
       disponibile: this.editDisponibile && quantita > 0,
       quantita,
-      immagine:
-        corrente && corrente.immagine === scheda?.immagine
-          ? scheda.immagineFonte
-          : corrente?.immagine || this.catalog.imageForName(nome),
+      immagine: corrente?.immagine || this.catalog.imageForName(nome),
     };
     this.isSaving = true;
     try {
       this.prodotti = this.normalizzaEOrdina(this.inventory.update(this.prodotti, id, payload));
       this.annullaModifica();
-      this.mostraSuccesso('Dispositivo aggiornato nella sandbox.');
+      this.mostraSuccesso('Dispositivo aggiornato nella demo.');
     } catch {
       this.editingId = id;
       this.mostraErrore('Aggiornamento non riuscito. Riprova.');
@@ -318,7 +422,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.aggiornaProdotto(
       prodotto,
       { disponibile, quantita: disponibile ? Math.max(1, prodotto.quantita) : 0 },
-      'Disponibilità aggiornata nella sandbox.',
+      'Disponibilità aggiornata nella demo.',
     );
   }
   diminuisciQuantita(prodotto: Product): void {
@@ -332,7 +436,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.aggiornaProdotto(
       prodotto,
       { quantita, disponibile: quantita > 0 },
-      'Quantità aggiornata nella sandbox.',
+      'Quantità aggiornata nella demo.',
     );
   }
   aggiornaQuantitaDaInput(prodotto: Product, event: Event): void {

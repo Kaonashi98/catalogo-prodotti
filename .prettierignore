@@ -6,3 +6,7 @@ coverage/
 public/images/
 public/*.png
 public/*.ico
+
+test-results/
+playwright-report/
+tmp/

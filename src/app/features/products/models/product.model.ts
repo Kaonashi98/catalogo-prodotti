@@ -1,4 +1,7 @@
+export const deviceTypes = ['Smartphone', 'Tablet', 'Laptop'] as const;
+export type DeviceType = (typeof deviceTypes)[number];
 export interface Product {
+  tipo?: DeviceType;
   id: string;
   nome: string;
   prezzo: number;
@@ -17,6 +20,8 @@ export interface ProductFormErrors {
 }
 
 export interface ProductFilters {
+  minimo?: number | null;
+  massimo?: number | null;
   ricerca: string;
   marca: string;
   disponibilita: string;
@@ -24,6 +29,8 @@ export interface ProductFilters {
 }
 
 export interface CatalogEntry {
+  tipo: DeviceType;
+  specifiche?: string;
   nome: string;
   marca: string;
   memoria: string;
@@ -36,5 +43,7 @@ export interface CatalogEntry {
   immagine: string;
   categoria: string;
   ordine: number;
+  integrazione?: boolean;
+  uscitaItalia: string;
   verificatoIl: string;
 }

@@ -1,590 +1,587 @@
-<a class="skip-link" href="#catalogo">Vai al catalogo</a>
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand" href="#" aria-label="DeviceHub, inizio pagina">
-      <img
-        class="brand-image"
-        src="/devicehub-logo.png"
-        alt="DeviceHub - Inventario digitale per dispositivi tech"
-        width="759"
-        height="649"
-        fetchpriority="high"
-      />
-    </a>
-    <nav aria-label="Navigazione principale">
-      <a href="#catalogo" class="catalog-nav">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-          <rect x="3" y="14" width="7" height="7" rx="1.5" />
-          <rect x="14" y="14" width="7" height="7" rx="1.5" />
-        </svg>
-        Catalogo <span>{{ prodotti.length }}</span>
-      </a>
-    </nav>
-    <button
-      class="btn btn--primary header-add"
-      type="button"
-      (click)="apriNuovoProdotto()"
-      aria-label="Aggiungi dispositivo"
-    >
-      <span aria-hidden="true">＋</span>
-      <span>Aggiungi<span class="desktop-label"> dispositivo</span></span>
-    </button>
-  </div>
-</header>
-@if (errorMessage) {
-  <div class="notice notice--error" role="alert">
-    {{ errorMessage }}
-    <button type="button" (click)="errorMessage = ''" aria-label="Chiudi errore">×</button>
-  </div>
-}
-@if (successMessage) {
-  <div class="notice notice--success" [class.notice--fade]="isSuccessFading" role="status">
-    <span aria-hidden="true">✓</span> {{ successMessage }}
-  </div>
-}
-<main class="workspace">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="tiny-dot"></span> LA SELEZIONE · SETTEMBRE 2026</p>
-      <h1 id="hero-title">
-        <span class="sr-only">DeviceHub. </span>Il tuo prossimo<br /><em>upgrade.</em>
-      </h1>
-      <p class="hero-description">
-        I nuovi protagonisti del mondo smartphone.<br />Scopri i modelli, esplora i prezzi, trova il
-        tuo.
-      </p>
-      <a class="btn btn--dark" href="#catalogo"
-        >Esplora il catalogo <span aria-hidden="true">↘</span></a
+<div class="app" [class.dark]="scuro">
+  <a class="skip" href="#catalogo">Vai al catalogo</a>
+  <header>
+    <nav>
+      <a href="#" class="logo"
+        ><i class="brand-mark" aria-hidden="true"></i>Device<span>Hub</span></a
       >
-      <div class="hero-note">
-        <span aria-hidden="true">✓</span> Modelli reali. Prezzi con una fonte.
-      </div>
-    </div>
-    <div class="hero-visual" aria-label="Smartphone di ultima generazione">
-      <div class="orbit"></div>
-      <div class="orbit orbit--two"></div>
-      <span class="visual-label">LA TECNOLOGIA, A MODO TUO.</span
-      ><img
-        class="hero-phone hero-phone--back"
-        src="/images/phones/pixel-11-pro.webp"
-        alt="Google Pixel 11 Pro verde oliva"
-        fetchpriority="high"
-        width="320"
-        height="400"
-      /><img
-        class="hero-phone hero-phone--front"
-        src="/images/phones/iphone-17-pro.webp"
-        alt="iPhone 17 Pro arancione cosmico"
-        fetchpriority="high"
-        width="320"
-        height="400"
-      />
-      <div class="visual-caption">
-        <span aria-hidden="true">✳</span>
-        <div>Nuove prospettive.<small>La tecnologia incontra il tuo stile.</small></div>
-      </div>
-      <span class="visual-number" aria-hidden="true">/ 2026</span>
-    </div>
-  </section>
-  <section class="overview" aria-label="Statistiche inventario dimostrativo">
-    <div class="overview-intro">
-      <span aria-hidden="true">▦</span>
-      <div>
-        Il catalogo, a colpo d’occhio<small>Il tuo inventario digitale, sempre in ordine.</small>
-      </div>
-    </div>
-    <div class="stat">
-      <strong>{{ prodotti.length }}</strong
-      ><span>Modelli</span>
-    </div>
-    <div class="stat">
-      <strong>{{ marche.length }}</strong
-      ><span>Marchi</span>
-    </div>
-    <div class="stat">
-      <strong>{{ prodottiDisponibili }}</strong
-      ><span>Disponibili nella demo</span>
-    </div>
-    <div class="stat">
-      <strong>{{ pezziTotali }}</strong
-      ><span>Pezzi in inventario</span>
-    </div>
-  </section>
-  <section id="catalogo" class="catalog-panel" aria-labelledby="product-list-title">
-    <div class="catalog-heading">
-      <div>
-        <p class="eyebrow">TROVA QUELLO CHE FA PER TE</p>
-        <h2 id="product-list-title">Esplora gli smartphone<span>.</span></h2>
-      </div>
+      <a
+        class="github"
+        href="https://github.com/Kaonashi98/catalogo-prodotti"
+        target="_blank"
+        rel="noopener"
+        >Codice su GitHub ↗</a
+      >
       <button
-        class="btn btn--ghost refresh"
-        type="button"
-        (click)="caricaDati()"
-        [disabled]="isLoading"
-        aria-label="Aggiorna catalogo"
+        class="icon"
+        (click)="cambiaTema()"
+        [attr.aria-label]="scuro ? 'Tema chiaro' : 'Tema scuro'"
       >
-        <span aria-hidden="true">↻</span><span class="button-label">Aggiorna</span>
-      </button>
-    </div>
-    <div class="filter-panel">
-      <p class="demo-note" id="demo-sandbox-note">
-        Modalità demo: le modifiche restano soltanto in questa scheda del browser.
-        <button class="text-button" type="button" (click)="ripristinaDemo()" [disabled]="isLoading">
-          Ripristina dati originali
-        </button>
-      </p>
-      <div class="search-row">
-        <div class="search">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 4 4" /></svg
-          ><input
-            #searchInput
-            type="search"
-            [(ngModel)]="ricerca"
-            (keydown.escape)="ricerca = ''"
-            placeholder="Cerca un modello, un marchio…"
-            aria-label="Cerca smartphone"
-          />
-          @if (ricerca) {
-            <button
-              class="search-clear"
-              type="button"
-              aria-label="Cancella ricerca"
-              (click)="ricerca = ''; searchInput.focus()"
-            >
-              ×
-            </button>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (scuro) {
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" />
+          } @else {
+            <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
           }
-        </div>
-        <label class="select-field"
-          ><span>Disponibilità</span
-          ><select [(ngModel)]="filtroDisponibilita">
-            <option value="tutti">Tutti i dispositivi</option>
-            <option value="disponibili">Disponibili</option>
-            <option value="esauriti">Esauriti</option>
-          </select></label
-        >
-      </div>
-      <div class="brand-filters" aria-label="Filtra per marchio">
-        <button
-          type="button"
-          [class.active]="marcaSelezionata === 'Tutti'"
-          [attr.aria-pressed]="marcaSelezionata === 'Tutti'"
-          (click)="marcaSelezionata = 'Tutti'"
-        >
-          Tutti <span>{{ prodotti.length }}</span>
-        </button>
-        @for (brand of marche; track brand) {
+        </svg>
+      </button>
+      <button
+        class="primary header-add"
+        (click)="apriNuovoProdotto()"
+        [disabled]="isLoading"
+        aria-label="Aggiungi dispositivo"
+      >
+        ＋ Aggiungi<span> dispositivo</span>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <inventory-banner
+      [tipo]="sezione"
+      [stats]="[
+        { value: isLoading ? '…' : dispositivi.length, label: 'Modelli' },
+        { value: isLoading ? '…' : marche.length, label: 'Marchi' },
+        { value: isLoading ? '…' : prodottiDisponibili, label: 'Disponibili' },
+        { value: isLoading ? '…' : pezziTotali, label: 'Pezzi' },
+      ]"
+    />
+    @if (locale) {
+      <p class="warning" role="status">
+        Il catalogo remoto non è disponibile. Puoi usare la demo locale.
+        <button (click)="caricaDati()">Riprova</button>
+      </p>
+    }
+    @if (errorMessage) {
+      <p class="warning" role="alert">
+        {{ errorMessage }} <button (click)="errorMessage = ''" aria-label="Chiudi errore">×</button>
+      </p>
+    }
+    @if (successMessage && !details.open) {
+      <div class="toast" role="status" [class.fade]="isSuccessFading">{{ successMessage }}</div>
+    }
+    <section id="catalogo" aria-label="Catalogo">
+      <div class="sections" role="group" aria-label="Categorie">
+        @for (tipo of sezioni; track tipo) {
           <button
             type="button"
-            [class.active]="marcaSelezionata === brand"
-            [attr.aria-pressed]="marcaSelezionata === brand"
-            (click)="marcaSelezionata = brand"
+            [attr.aria-pressed]="sezione === tipo"
+            (click)="cambiaSezione(tipo)"
           >
-            {{ brand }} <span>{{ contaMarca(brand) }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @switch (tipo) {
+                @case ('Smartphone') {
+                  <rect x="6" y="2" width="12" height="20" rx="3" />
+                  <path d="M11 18h2" />
+                }
+                @case ('Tablet') {
+                  <rect x="3" y="2" width="18" height="20" rx="3" />
+                  <path d="M11 18h2" />
+                }
+                @case ('Laptop') {
+                  <rect x="4" y="4" width="16" height="12" rx="2" />
+                  <path d="M4 16l-2 4h20l-2-4" />
+                }
+              }</svg
+            >{{ tipo }} <span>{{ elenco(tipo).length }}</span>
           </button>
         }
       </div>
-    </div>
-    <div class="results-bar">
-      <p role="status" aria-live="polite">
-        <strong>{{ prodottiFiltrati.length }}</strong> smartphone
-        @if (filtriAttivi) {
-          su {{ prodotti.length }}
-          <button class="text-button" type="button" (click)="resetFiltri()">Azzera filtri ×</button>
-        } @else {
-          <span>nella nostra selezione</span>
-        }
-      </p>
-      <label
-        ><span>Ordina per</span
-        ><select [(ngModel)]="ordinamento" aria-label="Ordina smartphone">
-          <option value="selezione">La nostra selezione</option>
+      <div class="tools">
+        <label class="search"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" /></svg
+          ><input
+            type="search"
+            [(ngModel)]="ricerca"
+            placeholder="Cerca modello o marchio"
+            [attr.aria-label]="'Cerca ' + sezione"
+        /></label>
+        <button
+          (click)="filtriAperti = !filtriAperti"
+          [attr.aria-expanded]="filtriAperti"
+          [class.active]="
+            filtriAperti || minimo != null || massimo != null || filtroDisponibilita != 'tutti'
+          "
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+            <circle cx="8.5" cy="7" r="2.5" />
+            <circle cx="15.5" cy="17" r="2.5" />
+          </svg>
+          Filtri
+        </button>
+        <select [(ngModel)]="ordinamento" [attr.aria-label]="'Ordina ' + sezione">
+          <option value="recenti">Più recenti</option>
           <option value="prezzo-asc">Prezzo crescente</option>
           <option value="prezzo-desc">Prezzo decrescente</option>
           <option value="nome">Nome A–Z</option>
-        </select></label
-      >
-    </div>
-    @if (isLoading) {
-      <div class="grid" aria-label="Caricamento smartphone" aria-busy="true">
-        @for (item of [1, 2, 3, 4]; track item) {
-          <div class="skeleton-card">
-            <div></div>
-            <span></span><span></span>
-          </div>
-        }
+        </select>
+        <div class="views">
+          <button
+            class="icon"
+            (click)="vista(false)"
+            [attr.aria-pressed]="!tabella"
+            aria-label="Griglia"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+            </svg>
+          </button>
+          <button
+            class="icon"
+            (click)="vista(true)"
+            [attr.aria-pressed]="tabella"
+            aria-label="Tabella"
+          >
+            <svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16" /></svg>
+          </button>
+        </div>
       </div>
-    } @else if (prodottiFiltrati.length === 0) {
-      <div class="empty">
-        <span aria-hidden="true">⌕</span>
-        <h3>{{ errorMessage ? 'Il catalogo non è disponibile' : 'Nessun dispositivo trovato' }}</h3>
-        <p>
-          {{
-            filtriAttivi
-              ? 'Prova un altro modello o modifica i filtri.'
-              : errorMessage
-                ? 'Controlla la connessione e riprova.'
-                : 'Il tuo catalogo è pronto per il primo smartphone.'
-          }}
-        </p>
-        @if (filtriAttivi) {
-          <button class="btn btn--primary" (click)="resetFiltri()">Azzera filtri</button>
-        } @else if (errorMessage) {
-          <button class="btn btn--primary" (click)="caricaDati()">Riprova</button>
-        } @else {
-          <button class="btn btn--primary" (click)="apriNuovoProdotto()">
-            Aggiungi dispositivo
+      @if (filtriAperti) {
+        <div class="filters">
+          <label
+            >Disponibilità<select [(ngModel)]="filtroDisponibilita">
+              <option value="tutti">Tutti</option>
+              <option value="disponibili">Disponibili</option>
+              <option value="esauriti">Esauriti</option>
+            </select></label
+          >
+          <label>Minimo (€)<input type="number" min="0" [(ngModel)]="minimo" /></label>
+          <label>Massimo (€)<input type="number" min="0" [(ngModel)]="massimo" /></label>
+          @if (minimo != null && massimo != null && minimo > massimo) {
+            <small role="alert">Il minimo supera il massimo.</small>
+          }
+        </div>
+      }
+      <div class="brands">
+        @for (brand of ['Tutti', ...marche]; track brand) {
+          <button
+            [attr.aria-pressed]="marcaSelezionata === brand"
+            (click)="marcaSelezionata = brand"
+          >
+            {{ brand }}
           </button>
         }
       </div>
-    } @else {
-      <div class="grid">
-        @for (prodotto of prodottiFiltrati; track prodotto.id; let index = $index) {
-          <article
-            class="card"
-            [class.card--open]="gestioneId === prodotto.id"
-            [attr.data-brand]="marca(prodotto)"
-            [attr.aria-label]="prodotto.nome"
-          >
-            <div class="product-media">
-              <span class="product-brand">{{ marca(prodotto) }}</span>
-              <img
-                [src]="prodotto.immagine"
-                [alt]="prodotto.nome + (scheda(prodotto) ? ' — ' + scheda(prodotto)?.colore : '')"
-                [attr.loading]="index < 4 ? 'eager' : 'lazy'"
-                decoding="async"
-                width="480"
-                height="400"
-                (error)="usaImmagineFallback(prodotto)"
-              />
+      <div class="results">
+        <strong role="status">{{ prodottiFiltrati.length }} {{ sezione.toLowerCase() }}</strong>
+        @if (filtriAttivi) {
+          <button class="link" (click)="resetFiltri()">Azzera filtri ×</button>
+        }
+        <button class="link export" (click)="esporta()" [disabled]="!prodottiFiltrati.length">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>Esporta CSV
+        </button>
+        <button class="link" (click)="reset.showModal()" [disabled]="isLoading">
+          Ripristina demo
+        </button>
+      </div>
+      @if (isLoading) {
+        <p role="status">Caricamento inventario…</p>
+      } @else if (!prodottiFiltrati.length) {
+        <div class="empty">
+          <h2>Nessun dispositivo trovato</h2>
+          @if (filtriAttivi) {
+            <button (click)="resetFiltri()">Azzera filtri</button>
+          } @else {
+            <button (click)="apriNuovoProdotto()">Aggiungi dispositivo</button>
+          }
+        </div>
+      } @else {
+        <div [class]="tabella ? 'table' : 'grid'">
+          @if (tabella) {
+            <div class="columns">
+              <span>Confronta</span><span>Dispositivo</span><span>Prezzo</span><span>Scorte</span
+              ><span>Azioni</span>
             </div>
-            <div class="card-body">
-              <div class="model-category">
-                {{ scheda(prodotto)?.categoria || 'SMARTPHONE' }}
-              </div>
-              <h3>{{ titolo(prodotto) }}</h3>
-              <p class="device-spec">
-                {{ scheda(prodotto)?.memoria || 'Configurazione personalizzata' }}
-                @if (scheda(prodotto)) {
-                  <span>·</span> {{ scheda(prodotto)?.colore }}
+          }
+          @for (prodotto of prodottiFiltrati; track prodotto.id; let index = $index) {
+            <article
+              class="card"
+              [style.animation-delay.ms]="index < 8 ? index * 32 : 0"
+              [attr.data-brand]="marca(prodotto)"
+              [attr.aria-label]="prodotto.nome"
+            >
+              <label class="compare"
+                ><input
+                  type="checkbox"
+                  [checked]="confronto.includes(prodotto.id)"
+                  [disabled]="confronto.length >= 3 && !confronto.includes(prodotto.id)"
+                  (change)="seleziona(prodotto.id)"
+                  [attr.aria-label]="'Confronta ' + prodotto.nome"
+                /><span>Confronta</span></label
+              >
+              <button
+                class="photo"
+                (click)="toggleGestione(prodotto)"
+                [attr.aria-label]="'Dettagli ' + prodotto.nome"
+              >
+                <img
+                  productPhoto
+                  [src]="prodotto.immagine"
+                  [attr.loading]="index < 4 ? 'eager' : 'lazy'"
+                  alt=""
+                  (error)="usaImmagineFallback(prodotto)"
+                />
+              </button>
+              <div class="model">
+                <small>{{ marca(prodotto) }}</small>
+                <h2>{{ titolo(prodotto) }}</h2>
+                @if (scheda(prodotto)?.specifiche) {
+                  <span class="spec">{{ scheda(prodotto)?.specifiche }}</span>
                 }
-              </p>
-              <div class="price">
-                <strong>{{ formattaPrezzo(prodotto.prezzo) }}</strong
-                ><span>{{
-                  prezzoVerificato(prodotto) ? scheda(prodotto)?.tipoPrezzo : 'Prezzo inventario'
-                }}</span>
+                <span
+                  >{{ scheda(prodotto)?.memoria || 'Personalizzato' }}
+                  @if (scheda(prodotto)?.colore) {
+                    · {{ scheda(prodotto)?.colore }}
+                  }
+                </span>
               </div>
-              @if (prezzoVerificato(prodotto)) {
-                <div class="source-group">
+              <div class="price">
+                <b>{{ formattaPrezzo(prodotto.prezzo) }}</b>
+                @if (prezzoVerificato(prodotto)) {
                   <a
                     class="source-link"
                     [href]="scheda(prodotto)?.fonte"
                     target="_blank"
                     rel="noopener noreferrer"
-                    [attr.aria-label]="
-                      'Fonte del prezzo di ' + prodotto.nome + ': ' + scheda(prodotto)?.negozio
-                    "
-                    ><span>Vedi su {{ scheda(prodotto)?.negozio }}</span>
-                    <span aria-hidden="true">↗</span></a
+                    >Fonte · {{ dataVerifica(prodotto) }} ↗</a
                   >
-                  <span class="source-date">Verificato il {{ dataVerifica }}</span>
-                </div>
-              } @else {
-                <div class="source-group">
-                  <div class="source-link source-link--custom">
-                    Prezzo impostato nell’inventario
-                  </div>
-                </div>
-              }
-              <div class="card-footer">
-                <div class="stock-summary">
-                  <span class="stock-label" [class.stock-label--out]="!prodotto.disponibile"
-                    ><span aria-hidden="true">{{ prodotto.disponibile ? '●' : '○' }}</span>
-                    {{ prodotto.disponibile ? 'Disponibile' : 'Esaurito' }}</span
-                  ><small
-                    >{{ prodotto.quantita }}
-                    {{ prodotto.quantita === 1 ? 'pezzo' : 'pezzi' }}</small
-                  >
-                </div>
+                } @else {
+                  <span>Prezzo demo</span>
+                }
+              </div>
+              <span class="stock" [class.out]="!prodotto.disponibile">{{
+                prodotto.disponibile
+                  ? prodotto.quantita + (prodotto.quantita === 1 ? ' pezzo' : ' pezzi')
+                  : 'Esaurito'
+              }}</span>
+              <button class="manage-button" (click)="toggleGestione(prodotto)">
+                Gestisci
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    </section>
+    <footer>
+      <span>DeviceHub · Prezzi rilevati a settembre e dicembre 2026</span
+      ><a href="https://github.com/Kaonashi98/catalogo-prodotti" target="_blank" rel="noopener"
+        >GitHub ↗</a
+      ><button class="link" (click)="caricaDati()" [disabled]="isLoading">Aggiorna catalogo</button>
+    </footer>
+  </main>
+  @if (selezionati.length) {
+    <aside>
+      <button aria-label="Svuota confronto" (click)="confronto = []">×</button
+      >{{ selezionati.length }} di 3<button
+        class="primary"
+        [disabled]="selezionati.length < 2"
+        (click)="compare.showModal()"
+      >
+        Confronta
+      </button>
+    </aside>
+  }
+  <dialog #compare aria-label="Confronto dispositivi" class="comparison">
+    <div class="dialog-header">
+      <h2>Confronto</h2>
+      <button aria-label="Chiudi confronto" (click)="compare.close()">×</button>
+    </div>
+    <div class="choices">
+      @for (p of selezionati; track p.id) {
+        <section>
+          <div class="device-view"><img productPhoto [src]="p.immagine" alt="" /></div>
+          <h3>{{ p.nome }}</h3>
+          <b>{{ formattaPrezzo(p.prezzo) }}</b>
+          @if (scheda(p)?.specifiche) {
+            <p>{{ scheda(p)?.specifiche }}</p>
+          }
+          <p>Memoria · {{ scheda(p)?.memoria || '—' }}</p>
+          <p>Colore · {{ scheda(p)?.colore || '—' }}</p>
+          <p>Scorte · {{ p.quantita }}</p>
+        </section>
+      }
+    </div>
+  </dialog>
+  <dialog #reset aria-label="Ripristina demo">
+    <h2>Ripristinare la demo?</h2>
+    <p>Perderai le modifiche fatte in tutte e tre le categorie di questa scheda.</p>
+    <div class="action-row">
+      <button (click)="reset.close()">Annulla</button
+      ><button class="primary" (click)="ripristinaDemo(); reset.close()">
+        Ripristina dati originali
+      </button>
+    </div>
+  </dialog>
+  <dialog #details class="drawer" aria-label="Gestione dispositivo" (close)="gestioneId = null">
+    @if (corrente; as prodotto) {
+      <div class="dialog-header">
+        <h2>{{ prodotto.nome }}</h2>
+        <button aria-label="Chiudi gestione" (click)="details.close()">×</button>
+      </div>
+      <small>Le modifiche durano fino alla chiusura della scheda.</small>
+      <div class="detail device-view"><img productPhoto [src]="prodotto.immagine" alt="" /></div>
+      @if (scheda(prodotto)?.specifiche) {
+        <p>{{ scheda(prodotto)?.specifiche }}</p>
+      }
+      <p>{{ scheda(prodotto)?.memoria }} {{ scheda(prodotto)?.colore }}</p>
+      <h2>{{ formattaPrezzo(prodotto.prezzo) }}</h2>
+      @if (prezzoVerificato(prodotto)) {
+        <a [href]="scheda(prodotto)?.fonte" target="_blank" rel="noopener noreferrer"
+          >{{ scheda(prodotto)?.negozio }} · {{ dataVerifica(prodotto) }} ↗</a
+        >
+      }
+      @if (errorMessage) {
+        <p role="alert">{{ errorMessage }}</p>
+      }
+      @if (successMessage) {
+        <p role="status">{{ successMessage }}</p>
+      }
+      <div class="management" [id]="'gestione-' + prodotto.id">
+        @if (editingId === prodotto.id) {
+          <form class="edit-form" (ngSubmit)="salvaModifica()">
+            <h4>Modifica dispositivo</h4>
+            <label class="field"
+              ><span>Nome dispositivo</span
+              ><input name="editNome" type="text" [(ngModel)]="editNome" required
+            /></label>
+            <div class="form-row">
+              <label class="field"
+                ><span>Prezzo (€)</span
+                ><input
+                  name="editPrezzo"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [(ngModel)]="editPrezzo"
+                  required /></label
+              ><label class="field"
+                ><span>Quantità</span
+                ><input
+                  name="editQuantita"
+                  type="number"
+                  min="0"
+                  step="1"
+                  [(ngModel)]="editQuantita"
+                  required
+              /></label>
+            </div>
+            <label class="check"
+              ><input name="editDisponibile" type="checkbox" [(ngModel)]="editDisponibile" />
+              Disponibile</label
+            >
+            <div class="action-row">
+              <button class="btn btn--primary" type="submit" [disabled]="isSaving">
+                {{ isSaving ? 'Salvataggio…' : 'Salva' }}</button><button
+                class="btn btn--ghost"
+                type="button"
+                (click)="annullaModifica()"
+                [disabled]="isSaving"
+              >
+                Annulla
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="stock-control">
+            <span>Quantità nella demo</span>
+            <div class="stepper">
+              <button
+                type="button"
+                (click)="diminuisciQuantita(prodotto)"
+                [disabled]="prodotto.quantita === 0 || pendingIds.has(prodotto.id)"
+                [attr.aria-label]="'Diminuisci quantità di ' + prodotto.nome"
+              >
+                −</button
+              ><input
+                type="number"
+                min="0"
+                step="1"
+                [ngModel]="prodotto.quantita"
+                (change)="aggiornaQuantitaDaInput(prodotto, $event)"
+                [disabled]="pendingIds.has(prodotto.id)"
+                [attr.aria-label]="'Quantità di ' + prodotto.nome"
+              /><button
+                type="button"
+                (click)="aumentaQuantita(prodotto)"
+                [disabled]="pendingIds.has(prodotto.id)"
+                [attr.aria-label]="'Aumenta quantità di ' + prodotto.nome"
+              >
+                ＋
+              </button>
+            </div>
+          </div>
+          <button
+            class="availability-button"
+            type="button"
+            (click)="toggleDisponibile(prodotto)"
+            [disabled]="pendingIds.has(prodotto.id)"
+          >
+            {{ prodotto.disponibile ? 'Segna come esaurito' : 'Rendi disponibile' }}
+            <span aria-hidden="true">⇄</span>
+          </button>
+          @if (pendingDeleteId === prodotto.id) {
+            <div class="confirm-box" role="alert">
+              <p>Eliminare {{ titolo(prodotto) }} dal catalogo?</p>
+              <div class="action-row">
                 <button
-                  class="manage-button"
+                  class="btn btn--danger"
                   type="button"
-                  (click)="toggleGestione(prodotto)"
-                  [attr.aria-expanded]="gestioneId === prodotto.id"
-                  [attr.aria-controls]="'gestione-' + prodotto.id"
-                  [attr.aria-label]="'Gestisci ' + prodotto.nome"
+                  (click)="eliminaProdotto(prodotto.id)"
+                  [disabled]="pendingIds.has(prodotto.id)"
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 7h16M4 17h16" />
-                    <circle cx="9" cy="7" r="3" />
-                    <circle cx="15" cy="17" r="3" />
-                  </svg>
-                  {{ gestioneId === prodotto.id ? 'Chiudi gestione' : 'Gestisci' }}
-                  <span aria-hidden="true">{{ gestioneId === prodotto.id ? '−' : '＋' }}</span>
+                  Conferma eliminazione</button
+                ><button
+                  class="btn btn--ghost"
+                  type="button"
+                  (click)="annullaEliminazione()"
+                  [disabled]="pendingIds.has(prodotto.id)"
+                >
+                  Annulla
                 </button>
               </div>
             </div>
-            @if (gestioneId === prodotto.id) {
-              <div class="management" [id]="'gestione-' + prodotto.id">
-                @if (editingId === prodotto.id) {
-                  <form class="edit-form" (ngSubmit)="salvaModifica()">
-                    <h4>Modifica dispositivo</h4>
-                    <label class="field"
-                      ><span>Nome dispositivo</span
-                      ><input name="editNome" type="text" [(ngModel)]="editNome" required
-                    /></label>
-                    <div class="form-row">
-                      <label class="field"
-                        ><span>Prezzo (€)</span
-                        ><input
-                          name="editPrezzo"
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          [(ngModel)]="editPrezzo"
-                          required /></label
-                      ><label class="field"
-                        ><span>Quantità</span
-                        ><input
-                          name="editQuantita"
-                          type="number"
-                          min="0"
-                          step="1"
-                          [(ngModel)]="editQuantita"
-                          required
-                      /></label>
-                    </div>
-                    <label class="check"
-                      ><input
-                        name="editDisponibile"
-                        type="checkbox"
-                        [(ngModel)]="editDisponibile"
-                      />
-                      Disponibile</label
-                    >
-                    <div class="action-row">
-                      <button class="btn btn--primary" type="submit" [disabled]="isSaving">
-                        {{ isSaving ? 'Salvataggio…' : 'Salva' }}</button
-                      ><button
-                        class="btn btn--ghost"
-                        type="button"
-                        (click)="annullaModifica()"
-                        [disabled]="isSaving"
-                      >
-                        Annulla
-                      </button>
-                    </div>
-                  </form>
-                } @else {
-                  <div class="stock-control">
-                    <span>Quantità nella demo</span>
-                    <div class="stepper">
-                      <button
-                        type="button"
-                        (click)="diminuisciQuantita(prodotto)"
-                        [disabled]="prodotto.quantita === 0 || pendingIds.has(prodotto.id)"
-                        [attr.aria-label]="'Diminuisci quantità di ' + prodotto.nome"
-                      >
-                        −</button
-                      ><input
-                        type="number"
-                        min="0"
-                        step="1"
-                        [ngModel]="prodotto.quantita"
-                        (change)="aggiornaQuantitaDaInput(prodotto, $event)"
-                        [disabled]="pendingIds.has(prodotto.id)"
-                        [attr.aria-label]="'Quantità di ' + prodotto.nome"
-                      /><button
-                        type="button"
-                        (click)="aumentaQuantita(prodotto)"
-                        [disabled]="pendingIds.has(prodotto.id)"
-                        [attr.aria-label]="'Aumenta quantità di ' + prodotto.nome"
-                      >
-                        ＋
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    class="availability-button"
-                    type="button"
-                    (click)="toggleDisponibile(prodotto)"
-                    [disabled]="pendingIds.has(prodotto.id)"
-                  >
-                    {{ prodotto.disponibile ? 'Segna come esaurito' : 'Rendi disponibile' }}
-                    <span aria-hidden="true">⇄</span>
-                  </button>
-                  @if (pendingDeleteId === prodotto.id) {
-                    <div class="confirm-box" role="alert">
-                      <p>Eliminare {{ titolo(prodotto) }} dal catalogo?</p>
-                      <div class="action-row">
-                        <button
-                          class="btn btn--danger"
-                          type="button"
-                          (click)="eliminaProdotto(prodotto.id)"
-                          [disabled]="pendingIds.has(prodotto.id)"
-                        >
-                          Conferma eliminazione</button
-                        ><button
-                          class="btn btn--ghost"
-                          type="button"
-                          (click)="annullaEliminazione()"
-                          [disabled]="pendingIds.has(prodotto.id)"
-                        >
-                          Annulla
-                        </button>
-                      </div>
-                    </div>
-                  } @else {
-                    <div class="action-row">
-                      <button
-                        class="btn btn--ghost"
-                        type="button"
-                        (click)="iniziaModifica(prodotto)"
-                        [disabled]="pendingIds.has(prodotto.id)"
-                      >
-                        Modifica</button
-                      ><button
-                        class="btn btn--danger-text"
-                        type="button"
-                        (click)="richiediEliminazione(prodotto.id)"
-                        [disabled]="pendingIds.has(prodotto.id)"
-                      >
-                        Elimina
-                      </button>
-                    </div>
-                  }
-                }
-              </div>
-            }
-          </article>
+          } @else {
+            <div class="action-row">
+              <button
+                class="btn btn--ghost"
+                type="button"
+                (click)="iniziaModifica(prodotto)"
+                [disabled]="pendingIds.has(prodotto.id)"
+              >
+                Modifica</button
+              ><button
+                class="btn btn--danger-text"
+                type="button"
+                (click)="richiediEliminazione(prodotto.id)"
+                [disabled]="pendingIds.has(prodotto.id)"
+              >
+                Elimina
+              </button>
+            </div>
+          }
         }
       </div>
     }
-  </section>
-</main>
-<footer class="site-footer">
-  <a class="footer-brand" href="#">DeviceHub<span>.</span></a>
-  <p>La tecnologia giusta, tutta in un posto.</p>
-  <span>CATALOGO SMARTPHONE · 2026</span>
-</footer>
-<dialog
-  #addDialog
-  class="add-dialog"
-  aria-labelledby="add-product-title"
-  aria-describedby="demo-sandbox-note"
-  (cancel)="isSaving && $event.preventDefault()"
->
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">AMPLIA IL TUO INVENTARIO</p>
-      <h2 id="add-product-title">Aggiungi dispositivo</h2>
+  </dialog>
+  <dialog
+    #addDialog
+    class="add-dialog"
+    aria-labelledby="add-product-title"
+    aria-describedby="demo-sandbox-note"
+    (cancel)="isSaving && $event.preventDefault()"
+  >
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">{{ sezione.toUpperCase() }}</p>
+        <h2 id="add-product-title">Aggiungi dispositivo</h2>
+      </div>
+      <button
+        class="close-button"
+        type="button"
+        (click)="chiudiNuovoProdotto()"
+        [disabled]="isSaving"
+        aria-label="Chiudi aggiunta dispositivo"
+      >
+        ×
+      </button>
     </div>
-    <button
-      class="close-button"
-      type="button"
-      (click)="chiudiNuovoProdotto()"
-      [disabled]="isSaving"
-      aria-label="Chiudi aggiunta dispositivo"
-    >
-      ×
-    </button>
-  </div>
-  <form class="add-form" (ngSubmit)="aggiungiProdotto()" novalidate>
-    <label class="field"
-      ><span>Nome dispositivo</span
-      ><input
-        name="nuovoNome"
-        type="text"
-        [(ngModel)]="nuovoNome"
-        (ngModelChange)="pulisciErroreNuovoProdotto('nome')"
-        placeholder="Es. Samsung Galaxy S26"
-        autocomplete="off"
-        required
-        autofocus
-      />
-      @if (nuovoProdottoErrors.nome) {
-        <small class="field-error" role="alert">{{ nuovoProdottoErrors.nome }}</small>
-      }
-    </label>
-    <div class="form-row">
+    <small id="demo-sandbox-note">Le modifiche durano fino alla chiusura della scheda.</small>
+    <form class="add-form" (ngSubmit)="aggiungiProdotto()" novalidate>
       <label class="field"
-        ><span>Prezzo (€)</span
+        ><span>Nome dispositivo</span
         ><input
-          name="nuovoPrezzo"
-          type="number"
-          [(ngModel)]="nuovoPrezzo"
-          (ngModelChange)="pulisciErroreNuovoProdotto('prezzo')"
-          placeholder="0,00"
-          min="0.01"
-          step="0.01"
+          name="nuovoNome"
+          type="text"
+          [(ngModel)]="nuovoNome"
+          (ngModelChange)="pulisciErroreNuovoProdotto('nome')"
+          placeholder="Nome del modello"
+          autocomplete="off"
           required
+          autofocus
         />
-        @if (nuovoProdottoErrors.prezzo) {
-          <small class="field-error" role="alert">{{ nuovoProdottoErrors.prezzo }}</small>
-        }</label
-      ><label class="field"
-        ><span>Quantità iniziale</span
-        ><input
-          name="nuovaQuantita"
-          type="number"
-          [(ngModel)]="nuovaQuantita"
-          (ngModelChange)="pulisciErroreNuovoProdotto('quantita')"
-          placeholder="0"
-          min="0"
-          step="1"
-          required
-        />
-        @if (nuovoProdottoErrors.quantita) {
-          <small class="field-error" role="alert">{{ nuovoProdottoErrors.quantita }}</small>
+        @if (nuovoProdottoErrors.nome) {
+          <small class="field-error" role="alert">{{ nuovoProdottoErrors.nome }}</small>
         }
       </label>
-    </div>
-    <label class="field upload-field"
-      ><span>Foto del dispositivo</span><span class="upload-symbol" aria-hidden="true">↑</span
-      ><strong>Scegli una foto reale</strong><small>PNG, JPG o WebP · massimo 4 MB</small
-      ><input
-        #nuovaImmagineInput
-        name="immagine"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        (change)="selezionaImmagine($event)"
-      />
-      @if (nuovoProdottoErrors.immagine) {
-        <small class="field-error" role="alert">{{ nuovoProdottoErrors.immagine }}</small>
-      }
-    </label>
-    @if (nuovaImmaginePreview) {
-      <div class="image-preview">
-        <img [src]="nuovaImmaginePreview" alt="Anteprima del nuovo dispositivo" /><button
-          class="text-button"
-          type="button"
-          (click)="rimuoviImmagineSelezionata()"
-        >
-          Rimuovi immagine
-        </button>
+      <div class="form-row">
+        <label class="field"
+          ><span>Prezzo (€)</span
+          ><input
+            name="nuovoPrezzo"
+            type="number"
+            [(ngModel)]="nuovoPrezzo"
+            (ngModelChange)="pulisciErroreNuovoProdotto('prezzo')"
+            placeholder="0,00"
+            min="0.01"
+            step="0.01"
+            required
+          />
+          @if (nuovoProdottoErrors.prezzo) {
+            <small class="field-error" role="alert">{{ nuovoProdottoErrors.prezzo }}</small>
+          }</label
+        ><label class="field"
+          ><span>Quantità iniziale</span
+          ><input
+            name="nuovaQuantita"
+            type="number"
+            [(ngModel)]="nuovaQuantita"
+            (ngModelChange)="pulisciErroreNuovoProdotto('quantita')"
+            placeholder="0"
+            min="0"
+            step="1"
+            required
+          />
+          @if (nuovoProdottoErrors.quantita) {
+            <small class="field-error" role="alert">{{ nuovoProdottoErrors.quantita }}</small>
+          }
+        </label>
       </div>
-    }
-    @if (errorMessage) {
-      <p class="field-error" role="alert">{{ errorMessage }}</p>
-    }
-    <button
-      class="btn btn--primary btn--wide"
-      type="submit"
-      [disabled]="isSaving || isProcessingImage"
-    >
-      {{
-        isSaving
-          ? 'Salvataggio…'
-          : isProcessingImage
-            ? 'Preparazione immagine…'
-            : 'Aggiungi al catalogo'
-      }}
-      <span aria-hidden="true">＋</span>
-    </button>
-  </form>
-</dialog>
+      <label class="field upload-field"
+        ><span>Foto del dispositivo</span><span class="upload-symbol" aria-hidden="true">↑</span
+        ><strong>Scegli una foto reale</strong><small>PNG, JPG o WebP · massimo 4 MB</small
+        ><input
+          #nuovaImmagineInput
+          name="immagine"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          (change)="selezionaImmagine($event)"
+        />
+        @if (nuovoProdottoErrors.immagine) {
+          <small class="field-error" role="alert">{{ nuovoProdottoErrors.immagine }}</small>
+        }
+      </label>
+      @if (nuovaImmaginePreview) {
+        <div class="image-preview">
+          <img
+            productPhoto
+            [src]="nuovaImmaginePreview"
+            alt="Anteprima del nuovo dispositivo"
+          /><button class="text-button" type="button" (click)="rimuoviImmagineSelezionata()">
+            Rimuovi immagine
+          </button>
+        </div>
+      }
+      @if (errorMessage) {
+        <p class="field-error" role="alert">{{ errorMessage }}</p>
+      }
+      <button
+        class="btn btn--primary btn--wide"
+        type="submit"
+        [disabled]="isSaving || isProcessingImage"
+      >
+        {{
+          isSaving
+            ? 'Salvataggio…'
+            : isProcessingImage
+              ? 'Preparazione immagine…'
+              : 'Aggiungi al catalogo'
+        }}
+        <span aria-hidden="true">＋</span>
+      </button>
+    </form>
+  </dialog>
+</div>

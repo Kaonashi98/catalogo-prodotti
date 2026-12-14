@@ -1,57 +1,59 @@
 @use './styles/controls';
-
 * {
   box-sizing: border-box;
 }
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 30px;
-}
 body {
   margin: 0;
-  background: #e8eef8;
-  color: #172035;
-  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font:
+    15px 'Segoe UI',
+    Arial,
+    sans-serif;
+  background: #f5f7fc;
 }
 button,
 input,
 select {
   font: inherit;
-}
-button,
-a,
-input,
-select {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  color: inherit;
+  min-width: 0;
 }
 button,
 select {
   cursor: pointer;
 }
-button:disabled {
+button:disabled,
+input:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
-  opacity: 0.48;
 }
 a {
   color: inherit;
+  text-underline-offset: 3px;
 }
 :focus-visible {
-  outline: 3px solid #4c72ed;
-  outline-offset: 4px;
+  outline: 3px solid #6095ff;
+  outline-offset: 3px;
 }
-::selection {
-  background: #dbe5ff;
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
-    animation: none !important;
     transition: none !important;
+    animation: none !important;
   }
+}
+img[productPhoto] {
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-origin: content-box;
+}
+body {
+  background: #0c1323;
+}
+body:has(.app:not(.dark)) {
+  background: #f5f7fb;
 }

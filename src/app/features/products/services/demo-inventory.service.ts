@@ -1,13 +1,27 @@
 import { Injectable } from '@angular/core';
 import { Product, ProductPayload } from '../models/product.model';
 
-const STORAGE_KEY = 'devicehub_demo_inventory_v1';
+const STORAGE_KEY = 'devicehub_demo_inventory_v4';
 
 @Injectable({ providedIn: 'root' })
 export class DemoInventoryService {
-  initialize(seed: Product[]): Product[] {
+  initialize(seed: Product[], additions: Product[] = [], latest: Product[] = []): Product[] {
     const stored = this.read();
-    return stored ?? this.reset(seed);
+    if (stored) return stored;
+    // Upgrade an open tab once, retaining edits and deletions in the previous catalogue.
+    const v3 = this.read('devicehub_demo_inventory_v3');
+    const v2 = this.read('devicehub_demo_inventory_v2');
+    const previous = v3 ?? v2 ?? this.read('devicehub_demo_inventory_v1');
+    if (!previous) return this.reset(seed);
+    const incoming = v3
+      ? latest
+      : v2
+        ? additions.filter((p) => p.tipo !== 'Smartphone')
+        : additions;
+    return this.persist([
+      ...previous,
+      ...incoming.filter((item) => !previous.some((p) => p.id === item.id || p.nome === item.nome)),
+    ]);
   }
 
   reset(seed: Product[]): Product[] {
@@ -37,9 +51,9 @@ export class DemoInventoryService {
     return this.persist(products.filter((product) => product.id !== id));
   }
 
-  private read(): Product[] | null {
+  private read(key = STORAGE_KEY): Product[] | null {
     try {
-      const value = sessionStorage.getItem(STORAGE_KEY);
+      const value = sessionStorage.getItem(key);
       if (!value) return null;
       const parsed: unknown = JSON.parse(value);
       return Array.isArray(parsed) ? (parsed as Product[]) : null;

@@ -17,7 +17,7 @@ export class ProductFormService {
     const quantityValid =
       priceValid &&
       value.quantita !== null &&
-      Number.isFinite(value.quantita) &&
+      Number.isSafeInteger(value.quantita) &&
       value.quantita >= 0;
     return {
       nome: nameValid ? '' : 'Inserisci il nome del dispositivo.',

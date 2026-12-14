@@ -1,3 +1,4 @@
+import { inventoryCsv } from './features/products/inventory-csv';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -30,6 +31,8 @@ describe('DeviceHub', () => {
   afterEach(() => http.verify());
 
   function avvia(rows = dati) {
+    if (rows.length < 20 && !sessionStorage.getItem('devicehub_demo_inventory_v4'))
+      sessionStorage.setItem('devicehub_demo_inventory_v4', JSON.stringify(rows));
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     http.expectOne(LIST).flush(rows.map((p) => ({ ...p })));
@@ -41,19 +44,65 @@ describe('DeviceHub', () => {
     };
   }
 
-  it('mostra venti schede, sei marchi e fonti specifiche', () => {
-    const { app, element } = avvia();
-    expect(element.querySelector('h1')?.textContent).toContain('DeviceHub');
-    expect(element.querySelectorAll('article.card')).toHaveLength(20);
-    expect(app.marche).toHaveLength(6);
-    expect(element.querySelectorAll('a.source-link')).toHaveLength(20);
-    expect(element.textContent).toContain('le modifiche restano soltanto in questa scheda');
+  it('integra il catalogo remoto e aggiorna la scheda precedente una sola volta', () => {
+    sessionStorage.setItem('devicehub_demo_inventory_v1', JSON.stringify(dati.slice(1, 20)));
+    const { app, fixture } = avvia(dati.slice(0, 20));
+    expect(app.prodotti).toHaveLength(47);
+    expect(app.dataVerifica(app.prodotti[0])).toBe('14/12/2026');
+    app.eliminaProdotto('local-21');
+    fixture.destroy();
+    const next = avvia(dati.slice(0, 20)).app;
+    expect(next.prodotti).toHaveLength(46);
+    next.ripristinaDemo();
+    expect(next.prodotti).toHaveLength(48);
   });
 
-  it('normalizza fotografie remote e mantiene la selezione originale', () => {
+  it('aggiorna una sessione da 24 modelli senza ripristinare telefoni eliminati', () => {
+    sessionStorage.setItem('devicehub_demo_inventory_v2', JSON.stringify(dati.slice(0, 23)));
+    const { app } = avvia(dati.slice(0, 20));
+    expect(app.dispositivi).toHaveLength(23);
+    app.ricerca = 'Xiaomi';
+    app.confronto = ['1'];
+    app.cambiaSezione('Tablet');
+    expect(app.selezionati).toHaveLength(0);
+    expect(app.prodottiFiltrati).toHaveLength(12);
+    expect(app.marche).toEqual(['Apple', 'Microsoft', 'OPPO', 'Samsung', 'Xiaomi']);
+    app.cambiaSezione('Laptop');
+    expect(app.prodottiFiltrati).toHaveLength(12);
+    expect(app.prodottiFiltrati[0].nome).toContain('MacBook Pro');
+  });
+
+  it('aggiunge i 16 nuovi dispositivi una sola volta conservando le eliminazioni', () => {
+    sessionStorage.setItem('devicehub_demo_inventory_v3', JSON.stringify(dati.slice(0, 31)));
+    const { app, fixture } = avvia(dati.slice(0, 20));
+    expect(app.elenco('Laptop')).toHaveLength(11);
+    expect(app.elenco('Tablet')).toHaveLength(12);
+    app.eliminaProdotto('local-33');
+    fixture.destroy();
+    expect(avvia(dati.slice(0, 20)).app.elenco('Tablet')).toHaveLength(11);
+  });
+
+  it('mostra ventiquattro schede, sei marchi e fonti specifiche', () => {
+    const { app, element } = avvia();
+    expect(element.querySelector('h1')?.textContent).toContain('DeviceHub');
+    expect(element.querySelectorAll('article.card')).toHaveLength(24);
+    expect(app.marche).toHaveLength(6);
+    expect(element.querySelectorAll('a.source-link')).toHaveLength(24);
+    expect(element.querySelector('#demo-sandbox-note')?.closest('dialog')).toBeTruthy();
+  });
+
+  it('normalizza fotografie remote e ordina per uscita italiana decrescente', () => {
     const { app } = avvia([...dati].reverse());
-    expect(app.prodotti.map((p) => p.nome)).toEqual(catalogo.map((p) => p.nome));
-    expect(app.prodotti.map((p) => p.immagine)).toEqual(catalogo.map((p) => p.immagine));
+    const sorted = app.prodottiFiltrati;
+    expect(sorted.slice(0, 4).map((p) => p.nome)).toEqual([
+      'Xiaomi 18 Pro Max',
+      'OPPO Find X10 Pro Max',
+      'iPhone 18 Pro',
+      'iPhone 18 Pro Max',
+    ]);
+    const dates = sorted.map((p) => app.scheda(p)?.uscitaItalia);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(sorted.map((p) => p.immagine)).toEqual(sorted.map((p) => app.scheda(p)?.immagine));
   });
 
   it('combina ricerca per parole, marchio e disponibilità', () => {
@@ -67,7 +116,7 @@ describe('DeviceHub', () => {
       'Google Pixel 11',
     ]);
     app.resetFiltri();
-    expect(app.prodottiFiltrati).toHaveLength(20);
+    expect(app.prodottiFiltrati).toHaveLength(24);
   });
 
   it('ordina per prezzo senza mutare l’ordine del catalogo', () => {
@@ -76,7 +125,7 @@ describe('DeviceHub', () => {
     expect(app.prodottiFiltrati[0].nome).toBe('realme 16 Pro 5G');
     app.ordinamento = 'prezzo-desc';
     expect(app.prodottiFiltrati[0].nome).toBe('Samsung Galaxy Z Fold8');
-    expect(app.prodotti[0].nome).toBe(catalogo[0].nome);
+    expect(app.prodotti[0].nome).toBe('Xiaomi 18 Pro Max');
   });
 
   it('mostra lo stato vuoto quando la ricerca non trova modelli', () => {
@@ -90,9 +139,9 @@ describe('DeviceHub', () => {
 
   it('calcola inventario e formatta gli euro in italiano', () => {
     const { app } = avvia();
-    expect(app.prodottiDisponibili).toBe(10);
-    expect(app.prodottiEsauriti).toBe(10);
-    expect(app.pezziTotali).toBe(30);
+    expect(app.prodottiDisponibili).toBe(12);
+    expect(app.prodottiEsauriti).toBe(12);
+    expect(app.pezziTotali).toBe(36);
     expect(app.formattaPrezzo(1599.99).replace(/\s/g, '')).toBe('1.599,99€');
   });
 
@@ -158,7 +207,14 @@ describe('DeviceHub', () => {
     app.eliminaProdotto('1');
     expect(app.prodotti).toHaveLength(1);
     app.ripristinaDemo();
-    expect(app.prodotti.map((p) => p.id)).toEqual(['1', '2']);
+    expect(app.dispositivi.map((p) => p.id)).toEqual([
+      'local-24',
+      'local-23',
+      'local-21',
+      'local-22',
+      '1',
+      '2',
+    ]);
     expect(app.successMessage).toContain('ripristinata');
   });
 
@@ -177,13 +233,20 @@ describe('DeviceHub', () => {
     expect(app.prodotti[0].immagine).toBe('/images/immagine-non-disponibile.svg');
   });
 
-  it('sblocca il loading e mostra un errore utile se Supabase non risponde', () => {
+  it('apre i 48 modelli locali se Supabase non risponde', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     http.expectOne(LIST).flush({}, { status: 503, statusText: 'Non disponibile' });
     fixture.detectChanges();
+    expect(fixture.componentInstance.prodotti).toHaveLength(48);
     expect(fixture.componentInstance.isLoading).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Il catalogo non è disponibile');
+    expect(fixture.nativeElement.textContent).toContain('Il catalogo remoto non è disponibile');
     expect(fixture.nativeElement.textContent).toContain('Riprova');
   });
+});
+
+it('protegge il CSV da formule, virgolette e separatori', () => {
+  expect(inventoryCsv([{ ...dati[0], nome: '=A1;"test"', prezzo: 3.5 }])).toContain(
+    `"'=A1;""test""";3,50;3;Sì`,
+  );
 });
