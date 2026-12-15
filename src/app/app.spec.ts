@@ -6,7 +6,7 @@ import { AppComponent } from './app';
 import { SUPABASE_CONFIG } from './core/config/supabase.config';
 import catalogo from './catalogo-verificato.json';
 
-const LIST = `${SUPABASE_CONFIG.productsUrl}?select=*&order=created_at.asc`;
+const LIST = `${SUPABASE_CONFIG.productsUrl}?select=id,nome,prezzo,disponibile,quantita,immagine&order=created_at.asc`;
 const dati = catalogo.map((p, i) => ({
   id: String(i + 1),
   nome: p.nome,

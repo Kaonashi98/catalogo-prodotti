@@ -13,7 +13,7 @@ export class ProductApiService {
 
   loadProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(
-      `${SUPABASE_CONFIG.productsUrl}?select=*&order=created_at.asc`,
+      `${SUPABASE_CONFIG.productsUrl}?select=id,nome,prezzo,disponibile,quantita,immagine&order=created_at.asc`,
       {
         headers: this.headers,
       },

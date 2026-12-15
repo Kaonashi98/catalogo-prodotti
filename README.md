@@ -67,7 +67,9 @@ La dimensione attuale non giustifica uno store globale o un backend applicativo 
 
 Supabase fornisce i primi 20 modelli in sola lettura. Il JSON locale aggiunge [ventotto modelli](docs/catalogo-2026-12-14.md) se assenti. Le operazioni CRUD dell'interfaccia lavorano su una copia in `sessionStorage`: ogni scheda del browser è isolata, un refresh conserva la prova in corso e **Ripristina dati originali** ricrea la copia dal dataset Supabase.
 
-URL e publishable key sono centralizzati in `src/app/core/config/supabase.config.ts`. La publishable key deve essere disponibile al browser e quindi compare inevitabilmente nel bundle: non è un segreto e non sostituisce le policy Row Level Security. Service role key e altri segreti non devono mai essere inseriti nel frontend.
+Il client richiede solo i sei campi usati dal catalogo (`id`, `nome`, `prezzo`, `disponibile`, `quantita` e `immagine`). Questa selezione limita i dati trasferiti alla demo. I permessi di accesso vanno configurati sul database.
+
+URL e chiave pubblica di Supabase sono in `src/app/core/config/supabase.config.ts` e risultano visibili nel browser. Tieni le chiavi private e le credenziali del database fuori dal frontend e dal repository. Git ignora i file `.env` locali. Per condividere un esempio usa `.env.example` con valori fittizi.
 
 Per rendere il database realmente non modificabile tramite chiamate REST dirette, applica in Supabase SQL Editor:
 

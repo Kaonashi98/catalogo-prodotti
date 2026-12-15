@@ -6,6 +6,22 @@
 /out-tsc
 /bazel-out
 
+# Configurazione locale, credenziali e copie del database
+.env
+.env.*
+!.env.example
+.npmrc
+.vercel/
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.local.sql
+
 # Node
 /node_modules
 npm-debug.log

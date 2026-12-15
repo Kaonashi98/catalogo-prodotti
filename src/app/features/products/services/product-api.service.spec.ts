@@ -12,7 +12,9 @@ describe('ProductApiService', () => {
     const service = TestBed.inject(ProductApiService);
     const http = TestBed.inject(HttpTestingController);
     service.loadProducts().subscribe((products) => expect(products).toEqual([]));
-    const request = http.expectOne(`${SUPABASE_CONFIG.productsUrl}?select=*&order=created_at.asc`);
+    const request = http.expectOne(
+      `${SUPABASE_CONFIG.productsUrl}?select=id,nome,prezzo,disponibile,quantita,immagine&order=created_at.asc`,
+    );
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.get('apikey')).toBe(SUPABASE_CONFIG.publishableKey);
     expect(request.request.headers.has('Authorization')).toBe(false);
